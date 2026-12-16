@@ -119,13 +119,14 @@
 
 | Command | Aliases | Permission | Description |
 |---------|---------|-----------|-------------|
-| `+set-tokens <token1> [token2...]` | `+إضافة-توكنات` | Owner | Add one or more helper bot tokens |
-| `+list-tokens` | `+التوكنات` | Owner | Display all bots and their status |
-| `+delete-token <ID/token>` | `+حذف-توكن` | Owner | Remove a bot by ID or token |
-| `+edit-token <old/ID> <new>` | `+تعديل-توكن` | Owner | Replace an existing token |
-| `+check-tokens` | `+فحص-التوكنات` | Owner | Validate all tokens and remove invalid ones |
-| `+clear-tokens` | `+حذف-التوكنات` | Owner | Delete bots via interactive menu |
-| `+set-name <name>` | `+تغيير-الاسم` | Owner | Change bot username(s) via menu |
+| `+set-tokens <token1> [token2...]` | `+إضافة-توكنات` | Owner/Admin | Add one or more helper bot tokens |
+| `+list-tokens` | `+التوكنات` | Owner/Admin | Display all bots and their status |
+| `+delete-token <ID/token>` | `+حذف-توكن` | Owner/Admin | Remove a bot by ID or token |
+| `+edit-token <old/ID> <new>` | `+تعديل-توكن` | Owner/Admin | Replace an existing token |
+| `+check-tokens` | `+فحص-التوكنات` | Owner/Admin | Validate all tokens and remove invalid ones |
+| `+clear-tokens` | `+حذف-التوكنات` | Owner/Admin | Delete bots via interactive menu |
+| `+set-name <name>` | `+تغيير-الاسم` | Owner/Admin | Change bot username(s) via menu |
+| `+set-avatar [image URL]` | `+تغيير-الصورة` | Owner/Admin | Change bot avatar(s) via menu (one bot or all); provide the image as a message attachment, a URL argument, or reply with it when prompted |
 
 ### 📢 Broadcast
 
@@ -139,10 +140,10 @@
 | Command | Aliases | Permission | Description |
 |---------|---------|-----------|-------------|
 | `+ping` | — | Admin | Check bot latency |
-| `+stats` | `+الإحصائيات` | Owner | View bot statistics |
+| `+stats` | `+الإحصائيات` | Owner/Admin | View bot statistics |
 | `+help` | `+المساعدة` | Admin | Show the help menu |
 
-> **💡 Tip:** All broadcast and management commands also work via DM to the bot owner, allowing operation even if the bot is restricted in the server.
+> **💡 Tip:** All broadcast and management commands also work via DM to the bot owner, allowing operation even if the bot is restricted in the server. In the server, management commands are available to the owner and to members with the **Administrator** permission; via DM they remain owner-only.
 
 ---
 
