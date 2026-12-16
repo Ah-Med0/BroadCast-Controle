@@ -63,7 +63,7 @@
 | **🟢 Online-Only Mode** | Option to broadcast only to members who are currently online (`+obc`) |
 | **🛑 Stop Button** | Interactive stop button on the broadcast panel |
 | **🔧 Full Token Management** | Add, list, delete, edit, and verify tokens via commands or interactive menus |
-| **💬 DM Support** | Commands work via DM even if the bot is banned from the server |
+| **💬 Server-Only Commands** | Commands work inside the server only — the bot does not respond to DMs |
 | **🏥 Auto Health Checks** | Periodic bot health monitoring with automatic reconnection |
 | **🔌 Graceful Shutdown** | Clean disconnection of all bots on SIGINT/SIGTERM |
 | **🧹 Session Cleanup** | Automatic cleanup of temporary data after broadcasts |
@@ -143,7 +143,7 @@
 | `+stats` | `+الإحصائيات` | Owner/Admin | View bot statistics |
 | `+help` | `+المساعدة` | Admin | Show the help menu |
 
-> **💡 Tip:** All broadcast and management commands also work via DM to the bot owner, allowing operation even if the bot is restricted in the server. In the server, management commands are available to the owner and to members with the **Administrator** permission; via DM they remain owner-only.
+> **💡 Tip:** The bot only responds to commands inside the server (no DM commands). Management commands are available to the owner and to members with the **Administrator** permission.
 
 ---
 

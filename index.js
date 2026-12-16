@@ -684,7 +684,7 @@ async function sendReply(ctx, opts) {
 // 14. التحقق من الصلاحيات
 // ================================================================
 function checkOwner(message) {
-    // [PATCH] من عنده Administrator داخل السيرفر يمر أيضاً — في الـ DM لا يوجد member فيبقى الـ Owner فقط
+    // [PATCH] من عنده Administrator داخل السيرفر يمر أيضاً، وبدونه الـ Owner فقط
     const member = message.member || message.guild?.members?.cache?.get(message.author?.id);
     if (member?.permissions.has(PermissionFlagsBits.Administrator)) return true;
 
@@ -946,7 +946,7 @@ async function handleSetAvatar(message, args) {
 }
 
 // ================================================================
-// 16. معالجات أوامر السيرفر و DM
+// 16. معالج أوامر السيرفر
 // ================================================================
 function handleServerCommand(message) {
     const { prefix } = config.bot;
@@ -968,31 +968,6 @@ function handleServerCommand(message) {
 
     if (c.startsWith(`${prefix}bc`)  || c.startsWith(`${prefix}بث`))           { if (!checkAdmin(message)) return; return setupBroadcastMenu(message, c.split(' ').slice(1).join(' '), false); }
     if (c.startsWith(`${prefix}obc`) || c.startsWith(`${prefix}بث-اونلاين`))  { if (!checkAdmin(message)) return; return setupBroadcastMenu(message, c.split(' ').slice(1).join(' '), true); }
-}
-
-function handleDmCommand(message) {
-    if (message.author.id !== config.owner.id) return message.reply({ embeds: [createErrorEmbed(MSG.ownerOnly)] });
-    const { prefix } = config.bot;
-    const c = message.content;
-
-    if (c === `${prefix}ping`)                                               return replyPing(message);
-    if (c === `${prefix}help` || c === `${prefix}المساعدة`)                 return message.reply({ embeds: [createHelpEmbed()] });
-    if (c === `${prefix}stats` || c === `${prefix}الإحصائيات`)              return replyStats(message);
-    if (c === `${prefix}list-tokens` || c === `${prefix}التوكنات`)          return handleListTokens(message);
-    if (c.startsWith(`${prefix}set-avatar`) || c.startsWith(`${prefix}تغيير-الصورة`)) return handleSetAvatar(message, c.split(' ').slice(1).join(' '));
-
-    if (c.startsWith(`${prefix}bc`) || c.startsWith(`${prefix}بث`)) {
-        const args = c.split(' ').slice(1).join(' ');
-        if (!args) return message.reply({ embeds: [createErrorEmbed('يرجى كتابة الرسالة')] });
-        if (args.length > 2000) return message.reply({ embeds: [createErrorEmbed(MSG.messageTooLong)] });
-        return startBroadcastExecution(config.guild.id, args, false, message);
-    }
-    if (c.startsWith(`${prefix}obc`) || c.startsWith(`${prefix}بث-اونلاين`)) {
-        const args = c.split(' ').slice(1).join(' ');
-        if (!args) return message.reply({ embeds: [createErrorEmbed('يرجى كتابة الرسالة')] });
-        if (args.length > 2000) return message.reply({ embeds: [createErrorEmbed(MSG.messageTooLong)] });
-        return startBroadcastExecution(config.guild.id, args, true, message);
-    }
 }
 
 // دوال مساعدة للأوامر المكررة
@@ -1121,8 +1096,6 @@ function createHelpEmbed() {
 \`${p}ping\` — سرعة الاستجابة
 \`${p}stats\` — الإحصائيات
 \`${p}help\` — هذه القائمة
-
-**📱 تعمل عبر DM حتى لو كان البوت محظوراً من السيرفر**
     `.trim();
 
     return createInfoEmbed('📚 قائمة الأوامر', desc)
@@ -1151,9 +1124,8 @@ mainClient.on('messageCreate', async message => {
     if (message.author.bot) return;
     if (!message.content.startsWith(config.bot.prefix)) return;
 
-    // [FIX-7] استخدام ChannelType.DM
-    if (message.channel.type === ChannelType.DM) handleDmCommand(message);
-    else handleServerCommand(message);
+    // [FIX-7] استخدام ChannelType.DM — الأوامر داخل السيرفر فقط، لا تعامل مع DM
+    if (message.channel.type !== ChannelType.DM) handleServerCommand(message);
 });
 
 // ================================================================
