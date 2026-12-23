@@ -12,7 +12,9 @@
     "name": "Ahmed Amine(2.7m)"
   },
   "guild": {
-    "id": "YOUR_GUILD_ID_HERE"
+    "ids": [
+      "YOUR_GUILD_ID_HERE"
+    ]
   },
   "permissions": {
     "required": "Administrator"

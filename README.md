@@ -58,6 +58,8 @@
 | Feature | Description |
 |---------|-------------|
 | **🤖 Multi-Bot Engine** | Uses multiple bot tokens to distribute DM broadcasts, bypassing single-bot rate limits |
+| **🌐 Shared Multi-Server Pool** | One shared helper-bot pool works across all allowed servers from `guild.ids` |
+| **⚡ Concurrent Broadcasts** | Multiple broadcasts can run at the same time in different servers (or the same server) as long as no helper bot is used twice |
 | **🛡️ Smart Safety** | Automatic rate-limit handling, error streak detection, and safety cooldowns |
 | **📊 Live Dashboard** | Real-time broadcast panel with per-bot stats (sent, failed, skipped) |
 | **🟢 Online-Only Mode** | Option to broadcast only to members who are currently online (`+obc`) |
@@ -200,13 +202,22 @@ Edit `config.json`:
     "name": "Ahmed Amine(2.7m)"
   },
   "guild": {
-    "id": "YOUR_SERVER_ID"
+    "ids": [
+      "YOUR_SERVER_ID_1",
+      "YOUR_SERVER_ID_2"
+    ]
   },
   "permissions": {
     "required": "Administrator"
   }
 }
 ```
+
+> **Servers:** `guild.ids` is the whitelist of servers where the main bot works. Any server not listed is ignored completely (commands, menus, and buttons). The older `guild.id` field is still supported as a single-server fallback.
+>
+> **Shared helper bots:** All helper-bot tokens and commands are shared between the allowed servers. Invite every helper bot to all allowed servers so it can send DMs to their members.
+>
+> **Concurrent broadcasts:** Several broadcasts can run at the same time as long as each selected helper bot is free. If a selected bot is already broadcasting in the current or another server, the bot returns you to the selection menu with the busy bot names and their servers.
 
 ### Environment Variables (`.env`)
 
