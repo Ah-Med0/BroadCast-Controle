@@ -215,7 +215,7 @@ Edit `config.json`:
 
 > **Servers:** `guild.ids` is the whitelist of servers where the main bot works. Any server not listed is ignored completely (commands, menus, and buttons). The older `guild.id` field is still supported as a single-server fallback.
 >
-> **Shared helper bots:** All helper-bot tokens and commands are shared between the allowed servers. Invite every helper bot to all allowed servers so it can send DMs to their members.
+> **Shared helper bots:** All helper-bot tokens and commands are shared between the allowed servers. Invite every helper bot to all allowed servers so it can send DMs to their members. Only helper bots that are actually members of the server where the command was run appear in that server's selection menu, and the selection is re-checked before the broadcast starts.
 >
 > **Concurrent broadcasts:** Several broadcasts can run at the same time as long as each selected helper bot is free. If a selected bot is already broadcasting in the current or another server, the bot returns you to the selection menu with the busy bot names and their servers.
 

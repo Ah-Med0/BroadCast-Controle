@@ -468,8 +468,21 @@ function isBotBusy(botId) {
     return botLocks.has(String(botId));
 }
 
-function getAvailableActiveBots() {
-    return botPool.getActiveBots().filter(b => !isBotBusy(b.id));
+function isBotInGuild(bot, guildId) {
+    return Boolean(bot?.client?.guilds?.cache?.has(guildId));
+}
+
+function getActiveBotsInGuild(guildId) {
+    return botPool.getActiveBots().filter(b => isBotInGuild(b, guildId));
+}
+
+function getAvailableActiveBotsForGuild(guildId) {
+    return getActiveBotsInGuild(guildId).filter(b => !isBotBusy(b.id));
+}
+
+function describeAbsentBots(botEntries, guildId) {
+    const label = getGuildLabel(guildId);
+    return botEntries.map(bot => `🤖 **${bot.tag}** (\`${bot.id}\`) — غير موجود في السيرفر الحالي: ${label}`);
 }
 
 function getGuildLabel(guildId) {
@@ -700,6 +713,15 @@ async function startBroadcastExecution({ broadcastId, guildId, msgContent, onlin
     try {
         if (!isAllowedGuild(guildId)) {
             await sendReply(ctx, { embeds: [createErrorEmbed('هذا السيرفر غير مسموح للبوت')] });
+            return;
+        }
+
+        const absentBots = bots.filter(b => !isBotInGuild(b, guildId));
+        if (absentBots.length) {
+            await sendReply(ctx, { embeds: [createErrorEmbed(
+                `**لا يمكن بدء البرودكاست — بعض البوتات المختارة غير موجودة في هذا السيرفر**\n\n` +
+                describeAbsentBots(absentBots, guildId).join('\n')
+            )] });
             return;
         }
 
@@ -1108,13 +1130,16 @@ function replyStats(message) {
 // 17. إعداد قائمة البث
 // ================================================================
 function buildBroadcastSelectionView(session, warningText = null) {
-    const available = getAvailableActiveBots();
+    const inGuild = getActiveBotsInGuild(session.guildId);
+    const available = inGuild.filter(b => !isBotBusy(b.id));
     const title = session.onlineOnly ? '🟢 برودكاست للأعضاء المتصلين' : '📢 البرودكاست الذكي والآمن';
     const lines = [];
     if (warningText) lines.push(warningText, '');
-    lines.push('> اختر البوتات للبرودكاست', `🤖 متاح الآن: **${available.length}**`);
+    lines.push('> اختر البوتات للبرودكاست', `🤖 متاح في هذا السيرفر: **${available.length}**`);
     if (!available.length) {
-        lines.push('', '⚠️ **لا توجد بوتات متاحة حاليًا — جميع البوتات مشغولة.**');
+        lines.push('', inGuild.length
+            ? '⚠️ **لا توجد بوتات متاحة حاليًا — جميع بوتات هذا السيرفر مشغولة.**'
+            : '⚠️ **لا توجد بوتات مساعدة نشطة موجودة في هذا السيرفر.**');
     }
 
     const embed = createInfoEmbed(title, lines.join('\n'));
@@ -1155,10 +1180,18 @@ async function setupBroadcastMenu(message, args, onlineOnly) {
     }
     if (!active.length) return message.reply({ embeds: [createErrorEmbed('**لا توجد بوتات نشطة**\nاستخدم `+check-tokens` لفحصها')] });
 
-    const available = getAvailableActiveBots();
+    const inGuild = getActiveBotsInGuild(guildId);
+    const available = inGuild.filter(b => !isBotBusy(b.id));
     if (!available.length) {
-        const busyLines = describeBusyBots(active, guildId);
-        return message.reply({ embeds: [createWarningEmbed(`**جميع البوتات مشغولة حاليًا**\n\n${busyLines.join('\n')}`)] });
+        if (!inGuild.length) {
+            return message.reply({ embeds: [createWarningEmbed(
+                `**لا توجد بوتات مساعدة موجودة في هذا السيرفر**\n\n` +
+                `السيرفر الحالي: ${getGuildLabel(guildId)}\n` +
+                `أضف البوتات المساعدة إلى هذا السيرفر ثم أعد المحاولة.`
+            )] });
+        }
+        const busyLines = describeBusyBots(inGuild, guildId);
+        return message.reply({ embeds: [createWarningEmbed(`**جميع بوتات هذا السيرفر مشغولة حاليًا**\n\n${busyLines.join('\n')}`)] });
     }
 
     let members;
@@ -1199,7 +1232,7 @@ async function handleBroadcastSelection(interaction, sessionId) {
 
     let selectedIds;
     if (interaction.values.includes('all')) {
-        selectedIds = getAvailableActiveBots().slice(0, 24).map(b => String(b.id));
+        selectedIds = getAvailableActiveBotsForGuild(session.guildId).slice(0, 24).map(b => String(b.id));
     } else {
         selectedIds = interaction.values.filter(v => v.startsWith('id_')).map(v => v.slice(3));
     }
@@ -1234,10 +1267,19 @@ async function handleBroadcastConfirm(interaction, sessionId) {
         return interaction.update(buildBroadcastSelectionView(session, '⚠️ **لم يتم اختيار أي بوت**\nيرجى الاختيار من جديد.'));
     }
 
-    const entries = selectedIds.map(id => botPool.getBotById(id)).filter(e => e && e.status === 'online');
+    const allEntries = selectedIds.map(id => botPool.getBotById(id));
+    const entries = allEntries.filter(e => e && e.status === 'online');
     if (entries.length !== selectedIds.length) {
         session.selectedBotIds = [];
-        return interaction.update(buildBroadcastSelectionView(session, '⚠️ **بعض البوتات المختارة لم تعد متاحة**\nيرجى الاختيار من جديد.'));
+        return interaction.update(buildBroadcastSelectionView(session, '⚠️ **بعض البوتات المختارة لم تعد نشطة أو متاحة**\nيرجى الاختيار من جديد.'));
+    }
+
+    const absent = entries.filter(e => !isBotInGuild(e, session.guildId));
+    if (absent.length) {
+        const absentLines = describeAbsentBots(absent, session.guildId);
+        session.selectedBotIds = [];
+        const warning = `⚠️ **لا يمكن بدء البرودكاست — بعض البوتات المختارة غير موجودة في هذا السيرفر**\n\n${absentLines.join('\n')}\n\nيرجى اختيار بوتات أخرى من القائمة.`;
+        return interaction.update(buildBroadcastSelectionView(session, warning));
     }
 
     const busy = entries.filter(e => isBotBusy(e.id));
