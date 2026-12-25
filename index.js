@@ -1,19 +1,19 @@
 /*
  * ===================================================================
- * بوت برودكاست التحكم v1.6.1 — Production Build
+ * BroadCast Controle v1.6.1 — Production Build
  * ===================================================================
  * 
- * حقوق النشر © 2026 Ahmed Amine(2.7m)
- * ديسكورد: https://discord.com/users/580414690472230962
+ * Copyright © 2026 Ahmed Amine(2.7m)
+ * Discord: https://discord.com/users/580414690472230962
  * https://discord.gg/x2QqPMP9WB
  * 
  * ===================================================================
  */
 
 // ================================================================
-// 1. استيراد المكتبات
+// 1. Import libraries
 // ================================================================
-require('dotenv').config(); // [FIX-1] تحميل .env
+require('dotenv').config(); // [FIX-1] Load .env
 
 const db = require('pro.db');
 const fs = require('fs');
@@ -36,7 +36,7 @@ const {
 } = require('discord.js');
 
 // ================================================================
-// 2. الشعار
+// 2. Banner
 // ================================================================
 console.log(chalk.cyan(`
 ╔═══════════════════════════════════════════════════════════════════════════════╗
@@ -60,7 +60,7 @@ console.log(chalk.cyan(`
 `));
 
 // ================================================================
-// 3. التحقق من BOT_TOKEN وتحميل الإعدادات [FIX-1]
+// 3. Validate BOT_TOKEN and load configuration [FIX-1]
 // ================================================================
 const BOT_TOKEN = process.env.BOT_TOKEN;
 if (!BOT_TOKEN) {
@@ -89,7 +89,7 @@ let ALLOWED_GUILD_IDS = new Set();
 try {
     config = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
 
-    // التحقق من القيم الضرورية
+    // Validate required values
     if (!config.owner?.id || config.owner.id === 'YOUR_OWNER_ID_HERE') {
         console.error(chalk.red('✗ Please set owner.id in config.json'));
         process.exit(1);
@@ -113,19 +113,19 @@ function isAllowedGuild(guildId) {
 }
 
 // ================================================================
-// 4. الثوابت
+// 4. Constants
 // ================================================================
 const MSG = {
-    noPermission:           '**عذراً، لا تملك الصلاحيات الكافية**',
-    noTokens:               '**لا توجد توكنات بوتات مساعدة في هذا السيرفر**',
-    broadcastCancelled:     '**✓ تم إلغاء عملية البرودكاست**',
-    broadcastComplete:      '**✓ اكتملت عملية البرودكاست!**',
-    adminOnly:              '**هذا الأمر متاح فقط للمشرفين (Administrator)**',
-    ownerOnly:              '**هذا الأمر متاح فقط لمالك البوت**',
-    mainBotCannotSend:      '**لا يمكن إضافة توكن البوت الرئيسي — هو المنظّم فقط**',
-    broadcastAlreadyRunning:'**يوجد برودكاست قيد التشغيل، انتظر حتى ينتهي**',
-    noMembers:              '**لم يتم العثور على أعضاء مستهدفين**',
-    messageTooLong:         '**الرسالة تتجاوز 2000 حرف**'
+    noPermission:           '**Sorry, you do not have enough permissions**',
+    noTokens:               '**There are no helper bot tokens yet**',
+    broadcastCancelled:     '**✓ Broadcast cancelled**',
+    broadcastComplete:      '**✓ Broadcast completed!**',
+    adminOnly:              '**This command is available to administrators only (Administrator)**',
+    ownerOnly:              '**This command is available to the bot owner only**',
+    mainBotCannotSend:      '**The main bot token cannot be added — it is the orchestrator only**',
+    broadcastAlreadyRunning:'**A broadcast is already running, wait for it to finish**',
+    noMembers:              '**No target members found**',
+    messageTooLong:         '**The message exceeds 2000 characters**'
 };
 
 const COLORS = {
@@ -150,7 +150,7 @@ const BCAST = {
 };
 
 // ================================================================
-// 5. دوال قاعدة البيانات الآمنة
+// 5. Safe database helpers
 // ================================================================
 function safeDelete(key) {
     try { if (db.has(key)) { db.delete(key); return true; } } catch (e) { /* ignore */ }
@@ -185,7 +185,7 @@ function saveSharedTokens(tokens) {
     return safeSet(SHARED_TOKENS_KEY, normalizeTokenList(tokens));
 }
 
-// ترحيل توكنات السيرفرات القديمة (tokens_<guildId>) إلى مخزن مشترك واحد
+// Migrate legacy per-server tokens (tokens_<guildId>) into one shared store
 function migrateLegacyTokens() {
     if (safeGet(SHARED_TOKENS_MIGRATION_KEY, false)) return;
     const merged = getSharedTokens();
@@ -209,7 +209,7 @@ function migrateLegacyTokens() {
 }
 
 // ================================================================
-// 6. دوال مساعدة
+// 6. Helper functions
 // ================================================================
 const delay = ms => new Promise(r => setTimeout(r, ms));
 const randomBetween = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
@@ -227,9 +227,9 @@ function shuffleArray(arr) {
 
 function formatDuration(ms) {
     const s = Math.floor(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60);
-    if (h > 0) return `${h}س ${m % 60}د ${s % 60}ث`;
-    if (m > 0) return `${m}د ${s % 60}ث`;
-    return `${s}ث`;
+    if (h > 0) return `${h}h ${m % 60}m ${s % 60}s`;
+    if (m > 0) return `${m}m ${s % 60}s`;
+    return `${s}s`;
 }
 
 // ================================================================
@@ -256,23 +256,23 @@ function createBroadcastPanelEmbed(stats) {
     const rate = total > 0 ? ((stats.totalSent / total) * 100).toFixed(1) : '0.0';
 
     let desc = [
-        `**📊 الإحصائيات**`,
-        `├ 👥 المستهدفون: **${formatNumber(stats.totalMembers)}**`,
-        `├ ✅ مُرسل: **${formatNumber(stats.totalSent)}**`,
-        `├ ❌ فشل: **${formatNumber(stats.totalFailed)}**`,
-        `├ ⏭ خاص مغلق: **${formatNumber(stats.totalSkipped)}**`,
-        `├ 📈 النجاح: **${rate}%**`,
-        `├ ⏱ الوقت: **${formatDuration(elapsed)}**`,
-        `└ 📋 الطابور: **${formatNumber(stats.queue.length)}**`,
+        `**📊 Statistics**`,
+        `├ 👥 Targets: **${formatNumber(stats.totalMembers)}**`,
+        `├ ✅ Sent: **${formatNumber(stats.totalSent)}**`,
+        `├ ❌ Failed: **${formatNumber(stats.totalFailed)}**`,
+        `├ ⏭ Closed DMs: **${formatNumber(stats.totalSkipped)}**`,
+        `├ 📈 Success: **${rate}%**`,
+        `├ ⏱ Time: **${formatDuration(elapsed)}**`,
+        `└ 📋 Queue: **${formatNumber(stats.queue.length)}**`,
         ``,
-        `**🤖 البوتات المساعدة:**`
+        `**🤖 Helper Bots:**`
     ].join('\n');
 
     for (const b of stats.bots) {
         desc += `\n${b.status} **${b.tag}** — ${formatNumber(b.sent)} ✅ | ${formatNumber(b.failed)} ❌ | ${formatNumber(b.skipped)} ⏭`;
     }
 
-    return new EmbedBuilder().setTitle('📢 لوحة تحكم البرودكاست').setDescription(desc).setColor(COLORS.info).setTimestamp();
+    return new EmbedBuilder().setTitle('📢 Broadcast Control Panel').setDescription(desc).setColor(COLORS.info).setTimestamp();
 }
 
 function createFinalSummaryEmbed(stats) {
@@ -284,20 +284,20 @@ function createFinalSummaryEmbed(stats) {
     const desc = [
         `✅ **${MSG.broadcastComplete}**`,
         ``,
-        `**📊 النتيجة النهائية:**`,
-        `├ 👥 المستهدفون: **${formatNumber(stats.totalMembers)}**`,
-        `├ ✅ نجح: **${formatNumber(stats.totalSent)}**`,
-        `├ ❌ فشل: **${formatNumber(stats.totalFailed)}**`,
-        `├ ⏭ خاص مغلق: **${formatNumber(stats.totalSkipped)}**`,
-        `├ 📈 النجاح: **${rate}%**`,
-        `└ ⏱ المدة: **${formatDuration(elapsed)}**`
+        `**📊 Final Result:**`,
+        `├ 👥 Targets: **${formatNumber(stats.totalMembers)}**`,
+        `├ ✅ Sent: **${formatNumber(stats.totalSent)}**`,
+        `├ ❌ Failed: **${formatNumber(stats.totalFailed)}**`,
+        `├ ⏭ Closed DMs: **${formatNumber(stats.totalSkipped)}**`,
+        `├ 📈 Success: **${rate}%**`,
+        `└ ⏱ Duration: **${formatDuration(elapsed)}**`
     ].join('\n');
 
-    return new EmbedBuilder().setTitle('📊 تقرير البرودكاست النهائي').setDescription(desc).setColor(color).setTimestamp();
+    return new EmbedBuilder().setTitle('📊 Final Broadcast Report').setDescription(desc).setColor(color).setTimestamp();
 }
 
 // ================================================================
-// 8. BotPool — مدير البوتات المساعدة
+// 8. BotPool — helper bot manager
 // ================================================================
 class BotPool {
     constructor() {
@@ -374,14 +374,14 @@ class BotPool {
 
     async removeBot(token) {
         const entry = this.bots.get(token);
-        if (!entry) return { success: false, error: 'غير موجود' };
+        if (!entry) return { success: false, error: 'Not found' };
         try { entry.client.destroy(); } catch { /* ignore */ }
         this.bots.delete(token);
         console.log(chalk.yellow(`→ Bot removed: ${entry.tag}`));
         return { success: true, tag: entry.tag };
     }
 
-    // [FIX-5] البحث بالـ bot ID
+    // [FIX-5] Lookup by bot ID
     getTokenById(botId) {
         for (const [token, entry] of this.bots) {
             if (entry.id === botId) return token;
@@ -407,7 +407,7 @@ class BotPool {
         let restored = 0;
         for (const [token, entry] of this.bots) {
             try {
-                // لا نستبدل اتصال بوت مشغول حاليًا في برودكاست
+                // Do not replace the connection of a bot that is currently broadcasting
                 if (botLocks.has(entry.id)) continue;
                 if (!entry.client?.ws || entry.client.ws.ping <= 0) {
                     try { entry.client.destroy(); } catch { /* ignore */ }
@@ -431,7 +431,7 @@ class BotPool {
 }
 
 // ================================================================
-// 9. البوت الرئيسي والحالة العامة
+// 9. Main bot and global state
 // ================================================================
 const mainClient = new Client({
     intents: [
@@ -447,8 +447,8 @@ const mainClient = new Client({
 global.mainClient = mainClient;
 const botPool = new BotPool();
 
-// كل برودكاست نشط له حالته المستقلة، ويمكن تشغيل عدة برودكاستات متزامنة
-// بشرط عدم استخدام نفس البوت المساعد في أكثر من برودكاست.
+// Every active broadcast has its own state; several broadcasts can run concurrently
+// as long as the same helper bot is not used by more than one broadcast.
 const activeBroadcasts = new Map(); // broadcastId -> state
 const botLocks = new Map();         // botId -> { broadcastId, guildId }
 const broadcastSessions = new Map(); // sessionId -> pending selection session
@@ -482,11 +482,11 @@ function getAvailableActiveBotsForGuild(guildId) {
 
 function describeAbsentBots(botEntries, guildId) {
     const label = getGuildLabel(guildId);
-    return botEntries.map(bot => `🤖 **${bot.tag}** (\`${bot.id}\`) — غير موجود في السيرفر الحالي: ${label}`);
+    return botEntries.map(bot => `🤖 **${bot.tag}** (\`${bot.id}\`) — not a member of this server: ${label}`);
 }
 
 function getGuildLabel(guildId) {
-    if (!guildId) return 'غير معروف';
+    if (!guildId) return 'Unknown';
     const guild = mainClient.guilds.cache.get(guildId);
     return guild ? `${guild.name} (${guildId})` : `${guildId}`;
 }
@@ -500,13 +500,13 @@ function describeBusyBots(botEntries, currentGuildId) {
         const guildId = broadcast?.guildId || lock.guildId;
         let location;
         if (!guildId) {
-            location = 'برودكاست آخر';
+            location = 'another broadcast';
         } else if (guildId === currentGuildId) {
-            location = `السيرفر الحالي: ${getGuildLabel(guildId)}`;
+            location = `the current server: ${getGuildLabel(guildId)}`;
         } else {
-            location = `سيرفر آخر: ${getGuildLabel(guildId)}`;
+            location = `another server: ${getGuildLabel(guildId)}`;
         }
-        lines.push(`🤖 **${bot.tag}** (\`${bot.id}\`) — مشغول حاليًا في برودكاست داخل ${location}`);
+        lines.push(`🤖 **${bot.tag}** (\`${bot.id}\`) — currently busy in a broadcast in ${location}`);
     }
     return lines;
 }
@@ -523,7 +523,7 @@ function isBroadcasting() {
 }
 
 // ================================================================
-// 10. معالجة الأخطاء العامة
+// 10. Global error handling
 // ================================================================
 process.on('uncaughtException',    e => console.error(chalk.red('🚨 Uncaught:'), e));
 process.on('unhandledRejection',   e => {
@@ -532,7 +532,7 @@ process.on('unhandledRejection',   e => {
 });
 
 // ================================================================
-// 11. جلب الأعضاء
+// 11. Fetching members
 // ================================================================
 let memberFetchLock = false;
 
@@ -577,7 +577,7 @@ async function getBroadcastMembers(guildId, onlineOnly = false) {
             guild = bot.client.guilds.cache.get(guildId);
             if (guild) break;
         }
-        if (!guild) throw new Error('البوت غير موجود في السيرفر');
+        if (!guild) throw new Error('The bot is not a member of this server');
     }
 
     if (guild.members.cache.size < guild.memberCount) {
@@ -592,8 +592,17 @@ async function getBroadcastMembers(guildId, onlineOnly = false) {
 }
 
 // ================================================================
-// 12. محرك البث
+// 12. Broadcast engine
 // ================================================================
+function isClosedDmError(err) {
+    const codes = [err?.code, err?.rawError?.code, err?.status].map(v => Number(v));
+    const text = String(err?.message || '');
+    return codes.includes(50007)
+        || codes.includes(0)
+        || /cannot send messages to this user/i.test(text)
+        || /cannot send messages to this user/i.test(String(err?.rawError?.message || ''));
+}
+
 async function runWorker(client, message, workerIdx, state) {
     let sent = 0, failed = 0, skipped = 0, errStreak = 0;
 
@@ -609,39 +618,39 @@ async function runWorker(client, message, workerIdx, state) {
             state.totalSent++;
             if (state.bots[workerIdx]) {
                 state.bots[workerIdx].sent = sent;
-                state.bots[workerIdx].status = '🟢 نشط';
+                state.bots[workerIdx].status = '🟢 Active';
             }
 
-            // استراحة كل batchSize رسالة
+            // Rest after every batchSize messages
             if (sent % BCAST.batchSize === 0) {
-                if (state.bots[workerIdx]) state.bots[workerIdx].status = '🟡 استراحة';
+                if (state.bots[workerIdx]) state.bots[workerIdx].status = '🟡 Cooldown';
                 await delay(randomBetween(BCAST.batchRestMin, BCAST.batchRestMax));
-                if (state.bots[workerIdx]) state.bots[workerIdx].status = '🟢 نشط';
+                if (state.bots[workerIdx]) state.bots[workerIdx].status = '🟢 Active';
             }
 
             await delay(randomBetween(BCAST.minDelay, BCAST.maxDelay));
 
         } catch (err) {
-            const code = err.code || err.status;
+            const code = Number(err?.code ?? err?.status ?? err?.rawError?.code);
 
-            if (code === 50007 || code === 0) {
-                // خاص مغلق
+            if (isClosedDmError(err)) {
+                // Closed DMs
                 skipped++; state.totalSkipped++; errStreak = 0;
             } else if (code === 429) {
-                // Rate limit — ضع العضو مرة أخرى في الطابور
+                // Rate limit — put the member back in the queue
                 const wait = err.retryAfter ? err.retryAfter * 1000 : 10000;
                 if (state.bots[workerIdx]) state.bots[workerIdx].status = '🟡 Rate Limit';
                 await delay(wait);
                 state.queue.unshift(member);
-                if (state.bots[workerIdx]) state.bots[workerIdx].status = '🟢 نشط';
+                if (state.bots[workerIdx]) state.bots[workerIdx].status = '🟢 Active';
                 continue;
             } else if (code === 10013) {
-                // مستخدم غير موجود
+                // Unknown user
                 failed++; state.totalFailed++;
             } else if (code === 50001 || code === 50013) {
-                // البوت محظور من السيرفر
+                // Bot is banned from the server
                 failed++; state.totalFailed++;
-                if (state.bots[workerIdx]) state.bots[workerIdx].status = '🔴 محظور';
+                if (state.bots[workerIdx]) state.bots[workerIdx].status = '🔴 Banned';
                 console.log(chalk.red(`✗ ${client.user?.tag} banned, stopping worker`));
                 break;
             } else {
@@ -653,19 +662,19 @@ async function runWorker(client, message, workerIdx, state) {
                 state.bots[workerIdx].skipped = skipped;
             }
 
-            // وضع الأمان عند تراكم الأخطاء
+            // Safety mode after repeated errors
             if (errStreak >= BCAST.safetyErrorThreshold) {
-                if (state.bots[workerIdx]) state.bots[workerIdx].status = '🔴 وضع الأمان';
+                if (state.bots[workerIdx]) state.bots[workerIdx].status = '🔴 Safety Mode';
                 await delay(BCAST.safetyRestDuration);
                 errStreak = 0;
-                if (state.bots[workerIdx]) state.bots[workerIdx].status = '🟢 نشط';
+                if (state.bots[workerIdx]) state.bots[workerIdx].status = '🟢 Active';
             }
         }
     }
 
     if (state.bots[workerIdx]) {
         const s = state.bots[workerIdx].status;
-        if (s !== '🔴 محظور') state.bots[workerIdx].status = '💤 منتهي';
+        if (s !== '🔴 Banned') state.bots[workerIdx].status = '💤 Finished';
     }
 
     return { sent, failed, skipped };
@@ -676,17 +685,17 @@ async function updateControlPanel(state) {
     try {
         await state.controlMsg.edit({
             embeds: [createBroadcastPanelEmbed({ ...state })],
-            components: [buildStopBroadcastRow(state.id)] // [FIX-8] الزر يبقى حتى النهاية
+            components: [buildStopBroadcastRow(state.id)] // [FIX-8] Keep the button until the end
         });
     } catch { if (state.updater) clearInterval(state.updater); }
 }
 
-// [FIX-8] بناء صف زر الإيقاف — مرتبط بمعرّف البرودكاست نفسه
+// [FIX-8] Build the stop button row — tied to the broadcast ID itself
 function buildStopBroadcastRow(broadcastId) {
     return new ActionRowBuilder().addComponents(
         new ButtonBuilder()
             .setCustomId(`stop_broadcast:${broadcastId}`)
-            .setLabel('⏹ إيقاف البرودكاست')
+            .setLabel('⏹ Stop Broadcast')
             .setStyle(ButtonStyle.Danger)
     );
 }
@@ -703,7 +712,7 @@ async function startBroadcastExecution({ broadcastId, guildId, msgContent, onlin
         totalSkipped: 0,
         totalMembers: 0,
         startTime:    Date.now(),
-        bots:         bots.map(b => ({ tag: b.tag, id: b.id, sent: 0, failed: 0, skipped: 0, status: '🟢 نشط' })),
+        bots:         bots.map(b => ({ tag: b.tag, id: b.id, sent: 0, failed: 0, skipped: 0, status: '🟢 Active' })),
         controlMsg:   null,
         channel:      null,
         updater:      null
@@ -712,14 +721,14 @@ async function startBroadcastExecution({ broadcastId, guildId, msgContent, onlin
 
     try {
         if (!isAllowedGuild(guildId)) {
-            await sendReply(ctx, { embeds: [createErrorEmbed('هذا السيرفر غير مسموح للبوت')] });
+            await sendReply(ctx, { embeds: [createErrorEmbed('This server is not allowed for the bot')] });
             return;
         }
 
         const absentBots = bots.filter(b => !isBotInGuild(b, guildId));
         if (absentBots.length) {
             await sendReply(ctx, { embeds: [createErrorEmbed(
-                `**لا يمكن بدء البرودكاست — بعض البوتات المختارة غير موجودة في هذا السيرفر**\n\n` +
+                `**Cannot start the broadcast — some selected bots are not members of this server**\n\n` +
                 describeAbsentBots(absentBots, guildId).join('\n')
             )] });
             return;
@@ -728,7 +737,7 @@ async function startBroadcastExecution({ broadcastId, guildId, msgContent, onlin
         let members;
         try { members = await getBroadcastMembers(guildId, onlineOnly); }
         catch (err) {
-            await sendReply(ctx, { embeds: [createErrorEmbed(`⚠️ **خطأ في جلب الأعضاء:**\n${err.message}`)] });
+            await sendReply(ctx, { embeds: [createErrorEmbed(`⚠️ **Error fetching members:**\n${err.message}`)] });
             return;
         }
 
@@ -740,11 +749,11 @@ async function startBroadcastExecution({ broadcastId, guildId, msgContent, onlin
         const recommended = Math.ceil(members.length / BCAST.membersPerBot);
         if (bots.length < recommended) {
             await sendReply(ctx, { embeds: [createWarningEmbed(
-                `**تنبيه: عدد البوتات غير كافٍ**\n\n` +
-                `👥 الأعضاء: **${formatNumber(members.length)}**\n` +
-                `🤖 موصى به: **${recommended}** بوت\n` +
-                `✅ متاح: **${bots.length}** بوت\n\n` +
-                `سيتم المتابعة لكن قد تكون البوتات أبطأ`
+                `**Warning: not enough bots**\n\n` +
+                `👥 Members: **${formatNumber(members.length)}**\n` +
+                `🤖 Recommended: **${recommended}** bots\n` +
+                `✅ Available: **${bots.length}** bots\n\n` +
+                `Continuing anyway, but the bots may be slower`
             )] });
         }
 
@@ -757,7 +766,7 @@ async function startBroadcastExecution({ broadcastId, guildId, msgContent, onlin
 
         const initialEmbed = createBroadcastPanelEmbed({ ...state });
 
-        // [FIX-8] أرسل مع زر الإيقاف
+        // [FIX-8] Send with the stop button
         state.controlMsg = await channel.send({
             embeds: [initialEmbed],
             components: [buildStopBroadcastRow(broadcastId)]
@@ -771,7 +780,7 @@ async function startBroadcastExecution({ broadcastId, guildId, msgContent, onlin
 
         clearInterval(state.updater); state.updater = null;
 
-        // أرسل التقرير النهائي بدون زر الإيقاف
+        // Send the final report without the stop button
         await state.controlMsg.edit({ embeds: [createFinalSummaryEmbed({ ...state })], components: [] });
 
         console.log(chalk.green(`✓ Broadcast complete (${broadcastId}) — ✅${state.totalSent} ❌${state.totalFailed} ⏭${state.totalSkipped}`));
@@ -779,7 +788,7 @@ async function startBroadcastExecution({ broadcastId, guildId, msgContent, onlin
     } catch (err) {
         console.error(chalk.red('✗ Broadcast engine error:'), err.message);
         try {
-            const errEmbed = createErrorEmbed(`حدث خطأ غير متوقع:\n${err.message}`);
+            const errEmbed = createErrorEmbed(`An unexpected error occurred:\n${err.message}`);
             if (state.controlMsg)  await state.controlMsg.edit({ embeds: [errEmbed], components: [] });
             else if (state.channel) await state.channel.send({ embeds: [errEmbed] });
         } catch { /* ignore */ }
@@ -792,7 +801,7 @@ async function startBroadcastExecution({ broadcastId, guildId, msgContent, onlin
 }
 
 // ================================================================
-// 13. دوال الرد
+// 13. Reply helpers
 // ================================================================
 function isInteraction(o) {
     return o && (typeof o.isButton === 'function' || typeof o.isStringSelectMenu === 'function');
@@ -808,10 +817,10 @@ async function sendReply(ctx, opts) {
 }
 
 // ================================================================
-// 14. التحقق من الصلاحيات
+// 14. Permission checks
 // ================================================================
 function checkOwner(message) {
-    // [PATCH] من عنده Administrator داخل السيرفر يمر أيضاً، وبدونه الـ Owner فقط
+    // [PATCH] Server administrators pass too; otherwise only the owner passes
     const member = message.member || message.guild?.members?.cache?.get(message.author?.id);
     if (member?.permissions.has(PermissionFlagsBits.Administrator)) return true;
 
@@ -830,13 +839,13 @@ function checkAdmin(message) {
 }
 
 // ================================================================
-// 15. إدارة التوكنات
+// 15. Token management
 // ================================================================
 async function handleSetTokens(message, tokens) {
     if (!checkOwner(message)) return;
-    if (tokens.length === 0) return message.reply({ embeds: [createErrorEmbed('يرجى إدخال التوكنات')] });
+    if (tokens.length === 0) return message.reply({ embeds: [createErrorEmbed('Please provide tokens')] });
 
-    // [FIX-1] استخدم BOT_TOKEN للمقارنة
+    // [FIX-1] Compare against BOT_TOKEN
     const validTokens = tokens.filter(t => {
         if (t === BOT_TOKEN) {
             message.channel.send({ embeds: [createErrorEmbed(MSG.mainBotCannotSend)] });
@@ -845,13 +854,13 @@ async function handleSetTokens(message, tokens) {
         return t.trim() !== '';
     });
 
-    if (!validTokens.length) return message.reply({ embeds: [createErrorEmbed('جميع التوكنات غير صالحة')] });
+    if (!validTokens.length) return message.reply({ embeds: [createErrorEmbed('All tokens are invalid')] });
 
     const existing = getSharedTokens();
     validTokens.forEach(t => { if (!existing.includes(t)) existing.push(t); });
     saveSharedTokens(existing);
 
-    const procMsg = await message.reply({ embeds: [createInfoEmbed('🔄 جاري التحقق', `معالجة ${validTokens.length} توكن...`)] });
+    const procMsg = await message.reply({ embeds: [createInfoEmbed('🔄 Verifying', `Processing ${validTokens.length} token(s)...`)] });
 
     let ok = 0, fail = 0;
     for (const token of validTokens) {
@@ -859,19 +868,19 @@ async function handleSetTokens(message, tokens) {
         if (r.success) {
             ok++;
             const inviteRow = new ActionRowBuilder().addComponents(
-                new ButtonBuilder().setLabel('🔗 دعوة البوت').setStyle(ButtonStyle.Link)
+                new ButtonBuilder().setLabel('🔗 Invite Bot').setStyle(ButtonStyle.Link)
                     .setURL(`https://discord.com/api/oauth2/authorize?client_id=${r.id}&permissions=8&scope=bot`)
             );
-            await message.channel.send({ embeds: [createInfoEmbed('✅ تمت إضافة البوت', `**الاسم:** ${r.tag}\n**ID:** ${r.id}`)], components: [inviteRow] });
+            await message.channel.send({ embeds: [createInfoEmbed('✅ Bot added', `**Name:** ${r.tag}\n**ID:** ${r.id}`)], components: [inviteRow] });
             console.log(chalk.green(`✓ Bot added: ${r.tag}`));
         } else {
             fail++;
             if (r.error !== 'main_bot_token')
-                await message.channel.send({ embeds: [createErrorEmbed(`فشل التوكن \`${truncateToken(token)}\`:\n${r.error}`)] });
+                await message.channel.send({ embeds: [createErrorEmbed(`Token failed \`${truncateToken(token)}\`:\n${r.error}`)] });
         }
     }
 
-    await procMsg.edit({ embeds: [createSuccessEmbed(`✅ نجح: **${ok}** | ❌ فشل: **${fail}** | الإجمالي: **${existing.length}**`)] });
+    await procMsg.edit({ embeds: [createSuccessEmbed(`✅ Success: **${ok}** | ❌ Failed: **${fail}** | Total: **${existing.length}**`)] });
 }
 
 function handleListTokens(message) {
@@ -880,69 +889,69 @@ function handleListTokens(message) {
     if (!tokens?.length) return message.reply({ embeds: [createErrorEmbed(MSG.noTokens)] });
 
     const active = botPool.getActiveBots();
-    let desc = `📊 الإجمالي: ${tokens.length} | 🟢 نشط: ${active.length} | 🔴 معطّل: ${tokens.length - active.length}\n\n**البوتات النشطة:**`;
+    let desc = `📊 Total: ${tokens.length} | 🟢 Online: ${active.length} | 🔴 Offline: ${tokens.length - active.length}\n\n**Active Bots:**`;
     for (const b of active) {
         desc += isBotBusy(b.id)
-            ? `\n⏳ **${b.tag}** (\`${b.id}\`) — مشغول`
+            ? `\n⏳ **${b.tag}** (\`${b.id}\`) — busy`
             : `\n🟢 **${b.tag}** (\`${b.id}\`)`;
     }
 
     for (const t of tokens) {
         const entry = botPool.bots.get(t);
-        if (!entry || entry.status !== 'online') desc += `\n🔴 \`${truncateToken(t)}\` (غير نشط)`;
+        if (!entry || entry.status !== 'online') desc += `\n🔴 \`${truncateToken(t)}\` (offline)`;
     }
 
-    message.reply({ embeds: [createInfoEmbed('🤖 قائمة البوتات', desc).setColor(COLORS.info)] });
+    message.reply({ embeds: [createInfoEmbed('🤖 Bot List', desc).setColor(COLORS.info)] });
 }
 
-// [FIX-5] إصلاح منطق حذف البوت
+// [FIX-5] Fix bot deletion logic
 async function handleDeleteToken(message, query) {
     if (!checkOwner(message)) return;
-    if (!query) return message.reply({ embeds: [createErrorEmbed('يرجى إدخال التوكن أو معرف البوت\nمثال: `+delete-token <ID_أو_token>`')] });
+    if (!query) return message.reply({ embeds: [createErrorEmbed('Please provide a token or bot ID\nExample: `+delete-token <ID_or_token>`')] });
 
     let tokens = getSharedTokens();
     if (!tokens?.length) return message.reply({ embeds: [createErrorEmbed(MSG.noTokens)] });
 
     let foundToken = null;
 
-    // أولاً: البحث كـ token مباشر
+    // First: match a direct token
     if (botPool.bots.has(query)) {
         foundToken = query;
     } else {
-        // ثانياً: البحث بالـ bot ID [FIX-5]
+        // Second: search by bot ID [FIX-5]
         const byId = botPool.getTokenById(query);
         if (byId) {
             foundToken = byId;
         } else {
-            // ثالثاً: مطابقة جزئية للتوكن
+            // Third: partial token match
             foundToken = tokens.find(t => t === query || t.includes(query)) || null;
         }
     }
 
-    if (!foundToken) return message.reply({ embeds: [createErrorEmbed('لم يُعثر على بوت مطابق\nاستخدم `+list-tokens` للعرض')] });
+    if (!foundToken) return message.reply({ embeds: [createErrorEmbed('No matching bot found\nUse `+list-tokens` to view the list')] });
 
     const entry = botPool.getBot(foundToken);
     if (entry && isBotBusy(entry.id)) {
-        return message.reply({ embeds: [createErrorEmbed(`لا يمكن حذف **${entry.tag}** لأنه مشغول حاليًا في برودكاست`)] });
+        return message.reply({ embeds: [createErrorEmbed(`Cannot delete **${entry.tag}** because it is currently broadcasting`)] });
     }
 
     await botPool.removeBot(foundToken);
     tokens = tokens.filter(t => t !== foundToken);
     saveSharedTokens(tokens);
 
-    message.reply({ embeds: [createSuccessEmbed(`تم الحذف ✓ — متبقٍ: **${tokens.length}**`)] });
+    message.reply({ embeds: [createSuccessEmbed(`Deleted ✓ — remaining: **${tokens.length}**`)] });
 }
 
 async function handleEditToken(message, args) {
     if (!checkOwner(message)) return;
-    if (args.length < 2) return message.reply({ embeds: [createErrorEmbed('المثال: `+edit-token <قديم_أو_ID> <جديد>`')] });
+    if (args.length < 2) return message.reply({ embeds: [createErrorEmbed('Example: `+edit-token <old_token_or_ID> <new_token>`')] });
 
     const [oldQuery, newToken] = args;
     if (newToken === BOT_TOKEN) return message.reply({ embeds: [createErrorEmbed(MSG.mainBotCannotSend)] }); // [FIX-1]
 
     let tokens = getSharedTokens();
 
-    // [FIX-5] نفس المنطق المُصلح
+    // [FIX-5] Same fixed lookup logic
     let oldToken = null;
     if (botPool.bots.has(oldQuery)) {
         oldToken = oldQuery;
@@ -950,11 +959,11 @@ async function handleEditToken(message, args) {
         oldToken = botPool.getTokenById(oldQuery) || tokens.find(t => t === oldQuery) || null;
     }
 
-    if (!oldToken) return message.reply({ embeds: [createErrorEmbed('لم يُعثر على التوكن القديم')] });
+    if (!oldToken) return message.reply({ embeds: [createErrorEmbed('Old token not found')] });
 
     const oldEntry = botPool.bots.get(oldToken);
     if (oldEntry && isBotBusy(oldEntry.id)) {
-        return message.reply({ embeds: [createErrorEmbed(`لا يمكن تعديل **${oldEntry.tag}** لأنه مشغول حاليًا في برودكاست`)] });
+        return message.reply({ embeds: [createErrorEmbed(`Cannot edit **${oldEntry?.tag || truncateToken(oldToken)}** because it is currently broadcasting`)] });
     }
 
     await botPool.removeBot(oldToken);
@@ -962,23 +971,23 @@ async function handleEditToken(message, args) {
 
     if (!r.success) {
         await botPool.addBot(oldToken);
-        return message.reply({ embeds: [createErrorEmbed(`فشل التوكن الجديد: ${r.error}`)] });
+        return message.reply({ embeds: [createErrorEmbed(`New token failed: ${r.error}`)] });
     }
 
     const idx = tokens.indexOf(oldToken);
     if (idx !== -1) tokens[idx] = newToken; else tokens.push(newToken);
     saveSharedTokens(tokens);
 
-    message.reply({ embeds: [createSuccessEmbed(`تم التعديل ✓\n🔄 من: **${oldEntry?.tag || truncateToken(oldToken)}**\n🆕 إلى: **${r.tag}**`)] });
+    message.reply({ embeds: [createSuccessEmbed(`Updated ✓\n🔄 From: **${oldEntry?.tag || truncateToken(oldToken)}**\n🆕 To: **${r.tag}**`)] });
 }
 
-// [FIX-4] إصلاح race condition في handleCheckTokens
+// [FIX-4] Fix race condition in handleCheckTokens
 async function handleCheckTokens(message) {
     if (!checkOwner(message)) return;
     let tokens = getSharedTokens();
     if (!tokens?.length) return message.reply({ embeds: [createErrorEmbed(MSG.noTokens)] });
 
-    const statusMsg = await message.reply({ embeds: [createInfoEmbed('🔍 جاري الفحص', `فحص **${tokens.length}** توكن...`)] });
+    const statusMsg = await message.reply({ embeds: [createInfoEmbed('🔍 Checking', `Checking **${tokens.length}** token(s)...`)] });
     let ok = 0, bad = 0;
     const removed = [];
 
@@ -987,7 +996,7 @@ async function handleCheckTokens(message) {
         const poolEntry = botPool.bots.get(token);
         if (poolEntry?.status === 'online' || (poolEntry && isBotBusy(poolEntry.id))) { ok++; continue; }
 
-        // [FIX-4] انتظر حدث ready قبل destroy
+        // [FIX-4] Wait for the ready event before destroy
         try {
             await new Promise((resolve, reject) => {
                 const c = new Client({ intents: [GatewayIntentBits.Guilds] });
@@ -1013,8 +1022,8 @@ async function handleCheckTokens(message) {
 
     saveSharedTokens(tokens);
 
-    let res = `✅ صالح: **${ok}** | ❌ غير صالح: **${bad}** | متبقٍ: **${tokens.length}**`;
-    if (removed.length) res += `\n\n**محذوف:**\n${removed.map(t => `- \`${truncateToken(t)}\``).join('\n')}`;
+    let res = `✅ Valid: **${ok}** | ❌ Invalid: **${bad}** | Remaining: **${tokens.length}**`;
+    if (removed.length) res += `\n\n**Removed:**\n${removed.map(t => `- \`${truncateToken(t)}\``).join('\n')}`;
 
     await statusMsg.edit({ embeds: [createSuccessEmbed(res)] });
     if (bad) console.log(chalk.yellow(`→ Removed ${bad} invalid token(s)`));
@@ -1022,32 +1031,32 @@ async function handleCheckTokens(message) {
 
 async function handleSetName(message, newName) {
     if (!checkOwner(message)) return;
-    if (!newName) return message.reply({ embeds: [createErrorEmbed('يرجى إدخال الاسم الجديد')] });
+    if (!newName) return message.reply({ embeds: [createErrorEmbed('Please provide the new name')] });
 
     const guildId = message.guild.id;
     const active = botPool.getActiveBots();
     if (!active.length) return message.reply({ embeds: [createErrorEmbed(MSG.noTokens)] });
 
-    const embed = createInfoEmbed('✏️ تغيير أسماء البوتات',
-        '> اختر البوتات لتغيير أسمائها\n\n⚠️ Discord يسمح بتغيير الاسم مرتين فقط كل ساعة');
+    const embed = createInfoEmbed('✏️ Change Bot Names',
+        '> Select the bots whose names you want to change\n\n⚠️ Discord allows name changes only twice per hour');
 
     const menu = new StringSelectMenuBuilder()
         .setCustomId('name_change_menu')
-        .setPlaceholder('🤖 اختر البوتات')
+        .setPlaceholder('🤖 Select bots')
         .setMinValues(1)
-        .addOptions([{ label: '✏️ جميع البوتات', description: 'تغيير أسماء كل البوتات', value: 'name_all', emoji: '📝' }]);
+        .addOptions([{ label: '✏️ All Bots', description: 'Change the names of all bots', value: 'name_all', emoji: '📝' }]);
 
-    // [FIX-2] استخدام bot ID بدلاً من التوكن + [FIX-10] slice(0,24)
+    // [FIX-2] Use bot ID instead of token + [FIX-10] slice(0,24)
     for (const bot of active.slice(0, 24)) {
         if (menu.options.length >= 25) break;
-        menu.addOptions([{ label: `🤖 ${bot.tag}`, description: `تغيير اسم ${bot.tag}`, value: `name_id_${bot.id}`, emoji: '✏️' }]);
+        menu.addOptions([{ label: `🤖 ${bot.tag}`, description: `Rename ${bot.tag}`, value: `name_id_${bot.id}`, emoji: '✏️' }]);
     }
 
     await message.reply({ components: [new ActionRowBuilder().addComponents(menu)], embeds: [embed] });
     safeSet(`new_name_${guildId}`, newName);
 }
 
-// [PATCH] تغيير صورة التوكنات — توكن واحد أو الجميع، الصورة من مرفق أو رابط في الأمر أو رد لاحق
+// [PATCH] Change bot avatars — one bot or all, from an attachment, URL argument, or later reply
 async function handleSetAvatar(message, args) {
     if (!checkOwner(message)) return;
 
@@ -1055,23 +1064,23 @@ async function handleSetAvatar(message, args) {
     const active = botPool.getActiveBots();
     if (!active.length) return message.reply({ embeds: [createErrorEmbed(MSG.noTokens)] });
 
-    // الصورة قد تكون مرفقة مع الأمر أو رابطاً ضمن وسيطاته
+    // The image may be attached to the command or provided as a URL argument
     const attachment = message.attachments?.size ? message.attachments.first() : null;
     const urlArg = (args || '').match(/https?:\/\/\S+/i)?.[0] || null;
     const imageUrl = attachment?.url || urlArg;
 
-    const embed = createInfoEmbed('🖼️ تغيير صور البوتات',
-        '> اختر البوتات لتغيير صورتها\n\n⚠️ Discord يسمح بتغيير الصورة مرتين فقط كل ساعة لكل بوت');
+    const embed = createInfoEmbed('🖼️ Change Bot Avatars',
+        '> Select the bots whose avatars you want to change\n\n⚠️ Discord allows avatar changes only twice per hour per bot');
 
     const menu = new StringSelectMenuBuilder()
         .setCustomId('avatar_change_menu')
-        .setPlaceholder('🤖 اختر البوتات')
+        .setPlaceholder('🤖 Select bots')
         .setMinValues(1)
-        .addOptions([{ label: '🖼️ جميع البوتات', description: 'تغيير صور كل البوتات', value: 'avatar_all', emoji: '🖼️' }]);
+        .addOptions([{ label: '🖼️ All Bots', description: 'Change the avatars of all bots', value: 'avatar_all', emoji: '🖼️' }]);
 
     for (const bot of active.slice(0, 24)) {
         if (menu.options.length >= 25) break;
-        menu.addOptions([{ label: `🤖 ${bot.tag}`, description: `تغيير صورة ${bot.tag}`, value: `avatar_id_${bot.id}`, emoji: '🖼️' }]);
+        menu.addOptions([{ label: `🤖 ${bot.tag}`, description: `Change avatar of ${bot.tag}`, value: `avatar_id_${bot.id}`, emoji: '🖼️' }]);
     }
 
     await message.reply({ components: [new ActionRowBuilder().addComponents(menu)], embeds: [embed] });
@@ -1079,35 +1088,35 @@ async function handleSetAvatar(message, args) {
 }
 
 // ================================================================
-// 16. معالج أوامر السيرفر
+// 16. Server command handler
 // ================================================================
 function handleServerCommand(message) {
     const { prefix } = config.bot;
     const c = message.content;
 
-    if (c === `${prefix}help`     || c === `${prefix}المساعدة`) { if (!checkAdmin(message)) return; return message.reply({ embeds: [createHelpEmbed()] }); }
-    if (c === `${prefix}ping`)                                   { if (!checkAdmin(message)) return; return replyPing(message); }
+    if (c === `${prefix}help`) { if (!checkAdmin(message)) return; return message.reply({ embeds: [createHelpEmbed()] }); }
+    if (c === `${prefix}ping`) { if (!checkAdmin(message)) return; return replyPing(message); }
 
-    if (c.startsWith(`${prefix}set-tokens`)       || c.startsWith(`${prefix}إضافة-توكنات`))  return handleSetTokens(message, c.split(/\s+/).slice(1).filter(Boolean));
-    if (c === `${prefix}list-tokens`              || c === `${prefix}التوكنات`)              return handleListTokens(message);
-    if (c.startsWith(`${prefix}delete-token`)    || c.startsWith(`${prefix}حذف-توكن`))      return handleDeleteToken(message, c.split(' ').slice(1).join(' '));
-    if (c.startsWith(`${prefix}edit-token`)      || c.startsWith(`${prefix}تعديل-توكن`))    return handleEditToken(message, c.split(' ').slice(1));
-    if (c === `${prefix}check-tokens`            || c === `${prefix}فحص-التوكنات`)          return handleCheckTokens(message);
-    if (c === `${prefix}clear-tokens`            || c === `${prefix}حذف-التوكنات`)          { if (!checkOwner(message)) return; return handleClearTokensMenu(message); }
-    if (c.startsWith(`${prefix}set-name`)        || c.startsWith(`${prefix}تغيير-الاسم`))  return handleSetName(message, c.split(' ').slice(1).join(' '));
-    if (c.startsWith(`${prefix}set-avatar`)      || c.startsWith(`${prefix}تغيير-الصورة`)) return handleSetAvatar(message, c.split(' ').slice(1).join(' '));
+    if (c.startsWith(`${prefix}set-tokens`))   return handleSetTokens(message, c.split(/\s+/).slice(1).filter(Boolean));
+    if (c === `${prefix}list-tokens`)          return handleListTokens(message);
+    if (c.startsWith(`${prefix}delete-token`)) return handleDeleteToken(message, c.split(' ').slice(1).join(' '));
+    if (c.startsWith(`${prefix}edit-token`))   return handleEditToken(message, c.split(' ').slice(1));
+    if (c === `${prefix}check-tokens`)         return handleCheckTokens(message);
+    if (c === `${prefix}clear-tokens`)         { if (!checkOwner(message)) return; return handleClearTokensMenu(message); }
+    if (c.startsWith(`${prefix}set-name`))     return handleSetName(message, c.split(' ').slice(1).join(' '));
+    if (c.startsWith(`${prefix}set-avatar`))   return handleSetAvatar(message, c.split(' ').slice(1).join(' '));
 
-    if (c === `${prefix}stats` || c === `${prefix}الإحصائيات`) { if (!checkOwner(message)) return; return replyStats(message); }
+    if (c === `${prefix}stats`) { if (!checkOwner(message)) return; return replyStats(message); }
 
-    if (c.startsWith(`${prefix}bc`)  || c.startsWith(`${prefix}بث`))           { if (!checkAdmin(message)) return; return setupBroadcastMenu(message, c.split(' ').slice(1).join(' '), false); }
-    if (c.startsWith(`${prefix}obc`) || c.startsWith(`${prefix}بث-اونلاين`))  { if (!checkAdmin(message)) return; return setupBroadcastMenu(message, c.split(' ').slice(1).join(' '), true); }
+    if (c.startsWith(`${prefix}bc`))  { if (!checkAdmin(message)) return; return setupBroadcastMenu(message, c.split(' ').slice(1).join(' '), false); }
+    if (c.startsWith(`${prefix}obc`)) { if (!checkAdmin(message)) return; return setupBroadcastMenu(message, c.split(' ').slice(1).join(' '), true); }
 }
 
-// دوال مساعدة للأوامر المكررة
+// Helper functions for repeated commands
 function replyPing(message) {
     const p = mainClient.ws.ping;
     const emoji = p > 200 ? '🔴' : (p > 100 ? '🟡' : '🟢');
-    return message.reply({ embeds: [new EmbedBuilder().setTitle(`${emoji} البينغ`).setDescription(`**${p}ms**`).setColor(p > 200 ? COLORS.error : (p > 100 ? COLORS.warning : COLORS.success)).setTimestamp()] });
+    return message.reply({ embeds: [new EmbedBuilder().setTitle(`${emoji} Ping`).setDescription(`**${p}ms**`).setColor(p > 200 ? COLORS.error : (p > 100 ? COLORS.warning : COLORS.success)).setTimestamp()] });
 }
 
 function replyStats(message) {
@@ -1115,31 +1124,31 @@ function replyStats(message) {
     const total = getSharedTokens().length;
     const busyCount = active.filter(b => isBotBusy(b.id)).length;
     const desc = [
-        '**📊 الإحصائيات**',
-        `🤖 البوتات: **${active.length}** نشط / **${total}** إجمالي`,
-        `⏳ البوتات المشغولة: **${busyCount}** | 📡 البرودكاستات النشطة: **${activeBroadcasts.size}**`,
-        `🟢 الحالة: **متصّل ✅**`,
-        `👥 الأعضاء: **${formatNumber(message.guild?.memberCount || 0)}**`,
-        `📶 البينغ: **${mainClient.ws.ping}ms**`,
-        `⚡ التشغيل: **${formatDuration(process.uptime() * 1000)}**`
+        '**📊 Statistics**',
+        `🤖 Bots: **${active.length}** online / **${total}** total`,
+        `⏳ Busy bots: **${busyCount}** | 📡 Active broadcasts: **${activeBroadcasts.size}**`,
+        `🟢 Status: **Connected ✅**`,
+        `👥 Members: **${formatNumber(message.guild?.memberCount || 0)}**`,
+        `📶 Ping: **${mainClient.ws.ping}ms**`,
+        `⚡ Uptime: **${formatDuration(process.uptime() * 1000)}**`
     ].join('\n');
-    return message.reply({ embeds: [createInfoEmbed('📊 الإحصائيات', desc)] });
+    return message.reply({ embeds: [createInfoEmbed('📊 Statistics', desc)] });
 }
 
 // ================================================================
-// 17. إعداد قائمة البث
+// 17. Broadcast menu setup
 // ================================================================
 function buildBroadcastSelectionView(session, warningText = null) {
     const inGuild = getActiveBotsInGuild(session.guildId);
     const available = inGuild.filter(b => !isBotBusy(b.id));
-    const title = session.onlineOnly ? '🟢 برودكاست للأعضاء المتصلين' : '📢 البرودكاست الذكي والآمن';
+    const title = session.onlineOnly ? '🟢 Online Members Broadcast' : '📢 Smart & Safe Broadcast';
     const lines = [];
     if (warningText) lines.push(warningText, '');
-    lines.push('> اختر البوتات للبرودكاست', `🤖 متاح في هذا السيرفر: **${available.length}**`);
+    lines.push('> Select the bots for the broadcast', `🤖 Available in this server: **${available.length}**`);
     if (!available.length) {
         lines.push('', inGuild.length
-            ? '⚠️ **لا توجد بوتات متاحة حاليًا — جميع بوتات هذا السيرفر مشغولة.**'
-            : '⚠️ **لا توجد بوتات مساعدة نشطة موجودة في هذا السيرفر.**');
+            ? '⚠️ **No bots available right now — all bots in this server are busy.**'
+            : '⚠️ **There are no active helper bots in this server.**');
     }
 
     const embed = createInfoEmbed(title, lines.join('\n'));
@@ -1149,13 +1158,13 @@ function buildBroadcastSelectionView(session, warningText = null) {
     if (available.length) {
         const menu = new StringSelectMenuBuilder()
             .setCustomId(`bcast_select:${session.id}`)
-            .setPlaceholder('🤖 اختر البوتات المتاحة')
+            .setPlaceholder('🤖 Select available bots')
             .setMinValues(1)
-            .addOptions([{ label: '🚀 جميع البوتات المتاحة', description: 'استخدام كل البوتات المتاحة الآن', value: 'all', emoji: '📢' }]);
+            .addOptions([{ label: '🚀 All Available Bots', description: 'Use all bots available right now', value: 'all', emoji: '📢' }]);
 
         for (const bot of available.slice(0, 24)) {
             if (menu.options.length >= 25) break;
-            menu.addOptions([{ label: `🤖 ${bot.tag}`, description: `استخدام ${bot.tag}`, value: `id_${bot.id}`, emoji: '📤' }]);
+            menu.addOptions([{ label: `🤖 ${bot.tag}`, description: `Use ${bot.tag}`, value: `id_${bot.id}`, emoji: '📤' }]);
         }
         components.push(new ActionRowBuilder().addComponents(menu));
     }
@@ -1165,8 +1174,8 @@ function buildBroadcastSelectionView(session, warningText = null) {
 
 async function setupBroadcastMenu(message, args, onlineOnly) {
     if (!isAllowedGuild(message.guildId)) return;
-    if (!args) return message.reply({ embeds: [createErrorEmbed('يرجى كتابة الرسالة')] });
-    if (args.length > 2000) return message.reply({ embeds: [createErrorEmbed(`${MSG.messageTooLong}\n${args.length} حرف`)] });
+    if (!args) return message.reply({ embeds: [createErrorEmbed('Please write a message')] });
+    if (args.length > 2000) return message.reply({ embeds: [createErrorEmbed(`${MSG.messageTooLong}\n${args.length} characters`)] });
 
     const guildId = message.guild.id;
 
@@ -1178,25 +1187,25 @@ async function setupBroadcastMenu(message, args, onlineOnly) {
         const n = await botPool.activatePendingBots();
         if (n) active = botPool.getActiveBots();
     }
-    if (!active.length) return message.reply({ embeds: [createErrorEmbed('**لا توجد بوتات نشطة**\nاستخدم `+check-tokens` لفحصها')] });
+    if (!active.length) return message.reply({ embeds: [createErrorEmbed('**No active bots**\nUse `+check-tokens` to check them')] });
 
     const inGuild = getActiveBotsInGuild(guildId);
     const available = inGuild.filter(b => !isBotBusy(b.id));
     if (!available.length) {
         if (!inGuild.length) {
             return message.reply({ embeds: [createWarningEmbed(
-                `**لا توجد بوتات مساعدة موجودة في هذا السيرفر**\n\n` +
-                `السيرفر الحالي: ${getGuildLabel(guildId)}\n` +
-                `أضف البوتات المساعدة إلى هذا السيرفر ثم أعد المحاولة.`
+                `**There are no helper bots in this server**\n\n` +
+                `Current server: ${getGuildLabel(guildId)}\n` +
+                `Add the helper bots to this server and try again.`
             )] });
         }
         const busyLines = describeBusyBots(inGuild, guildId);
-        return message.reply({ embeds: [createWarningEmbed(`**جميع بوتات هذا السيرفر مشغولة حاليًا**\n\n${busyLines.join('\n')}`)] });
+        return message.reply({ embeds: [createWarningEmbed(`**All bots in this server are currently busy**\n\n${busyLines.join('\n')}`)] });
     }
 
     let members;
     try { members = await getBroadcastMembers(guildId, onlineOnly); }
-    catch (err) { return message.reply({ embeds: [createErrorEmbed(`خطأ في جلب الأعضاء:\n${err.message}`)] }); }
+    catch (err) { return message.reply({ embeds: [createErrorEmbed(`Error fetching members:\n${err.message}`)] }); }
 
     if (!members.length) return message.reply({ embeds: [createWarningEmbed(MSG.noMembers)] });
 
@@ -1218,8 +1227,8 @@ async function setupBroadcastMenu(message, args, onlineOnly) {
     const recommended = Math.ceil(members.length / BCAST.membersPerBot);
     const view = buildBroadcastSelectionView(session);
     view.embeds[0].setDescription(
-        `> اختر البوتات للبرودكاست\n👥 الأعضاء: **${formatNumber(members.length)}** | 🤖 متاح: **${available.length}**\n` +
-        (available.length < recommended ? `⚠️ يُنصح بـ **${recommended}** بوت للإرسال الآمن` : `✅ عدد البوتات مناسب`)
+        `> Select the bots for the broadcast\n👥 Members: **${formatNumber(members.length)}** | 🤖 Available: **${available.length}**\n` +
+        (available.length < recommended ? `⚠️ **${recommended}** bots are recommended for safe delivery` : `✅ Number of bots is suitable`)
     );
     await message.reply(view);
 }
@@ -1227,7 +1236,7 @@ async function setupBroadcastMenu(message, args, onlineOnly) {
 async function handleBroadcastSelection(interaction, sessionId) {
     const session = broadcastSessions.get(sessionId);
     if (!session || session.guildId !== interaction.guildId) {
-        return interaction.update({ embeds: [createErrorEmbed('انتهت الجلسة، أعد الأمر')], components: [] });
+        return interaction.update({ embeds: [createErrorEmbed('This session has expired, run the command again')], components: [] });
     }
 
     let selectedIds;
@@ -1240,18 +1249,18 @@ async function handleBroadcastSelection(interaction, sessionId) {
     const entries = selectedIds.map(id => botPool.getBotById(id)).filter(Boolean);
     if (!entries.length) {
         session.selectedBotIds = [];
-        return interaction.update(buildBroadcastSelectionView(session, '⚠️ **البوتات المختارة لم تعد متاحة**\nيرجى الاختيار من جديد.'));
+        return interaction.update(buildBroadcastSelectionView(session, '⚠️ **The selected bots are no longer available**\nPlease select again.'));
     }
 
     session.selectedBotIds = entries.map(e => String(e.id));
     const selectedText = entries.map(e => `🤖 **${e.tag}**`).join('\n');
     const confirmEmbed = createInfoEmbed(
-        session.onlineOnly ? '🟢 تأكيد برودكاست الأونلاين' : '📢 تأكيد البرودكاست',
-        `**الرسالة:**\n\`\`\`\n${session.message}\n\`\`\`\n**البوتات المختارة:**\n${selectedText}`
+        session.onlineOnly ? '🟢 Confirm Online Broadcast' : '📢 Confirm Broadcast',
+        `**Message:**\n\`\`\`\n${session.message}\n\`\`\`\n**Selected Bots:**\n${selectedText}`
     );
     const confirmRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`bcast_confirm:${session.id}`).setLabel('📤 إرسال').setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId(`bcast_cancel:${session.id}`).setLabel('❌ إلغاء').setStyle(ButtonStyle.Danger)
+        new ButtonBuilder().setCustomId(`bcast_confirm:${session.id}`).setLabel('📤 Send').setStyle(ButtonStyle.Success),
+        new ButtonBuilder().setCustomId(`bcast_cancel:${session.id}`).setLabel('❌ Cancel').setStyle(ButtonStyle.Danger)
     );
     await interaction.update({ embeds: [confirmEmbed], components: [confirmRow] });
 }
@@ -1259,26 +1268,26 @@ async function handleBroadcastSelection(interaction, sessionId) {
 async function handleBroadcastConfirm(interaction, sessionId) {
     const session = broadcastSessions.get(sessionId);
     if (!session || session.guildId !== interaction.guildId) {
-        return interaction.update({ embeds: [createErrorEmbed('انتهت الجلسة، أعد الأمر')], components: [] });
+        return interaction.update({ embeds: [createErrorEmbed('This session has expired, run the command again')], components: [] });
     }
 
     const selectedIds = session.selectedBotIds || [];
     if (!selectedIds.length) {
-        return interaction.update(buildBroadcastSelectionView(session, '⚠️ **لم يتم اختيار أي بوت**\nيرجى الاختيار من جديد.'));
+        return interaction.update(buildBroadcastSelectionView(session, '⚠️ **No bot was selected**\nPlease select again.'));
     }
 
     const allEntries = selectedIds.map(id => botPool.getBotById(id));
     const entries = allEntries.filter(e => e && e.status === 'online');
     if (entries.length !== selectedIds.length) {
         session.selectedBotIds = [];
-        return interaction.update(buildBroadcastSelectionView(session, '⚠️ **بعض البوتات المختارة لم تعد نشطة أو متاحة**\nيرجى الاختيار من جديد.'));
+        return interaction.update(buildBroadcastSelectionView(session, '⚠️ **Some selected bots are no longer online or available**\nPlease select again.'));
     }
 
     const absent = entries.filter(e => !isBotInGuild(e, session.guildId));
     if (absent.length) {
         const absentLines = describeAbsentBots(absent, session.guildId);
         session.selectedBotIds = [];
-        const warning = `⚠️ **لا يمكن بدء البرودكاست — بعض البوتات المختارة غير موجودة في هذا السيرفر**\n\n${absentLines.join('\n')}\n\nيرجى اختيار بوتات أخرى من القائمة.`;
+        const warning = `⚠️ **Cannot start the broadcast — some selected bots are not members of this server**\n\n${absentLines.join('\n')}\n\nPlease select other bots from the menu.`;
         return interaction.update(buildBroadcastSelectionView(session, warning));
     }
 
@@ -1286,14 +1295,14 @@ async function handleBroadcastConfirm(interaction, sessionId) {
     if (busy.length) {
         const busyLines = describeBusyBots(busy, interaction.guildId);
         session.selectedBotIds = [];
-        const warning = `⚠️ **لا يمكن بدء البرودكاست — بعض البوتات المختارة مشغولة**\n\n${busyLines.join('\n')}\n\nيرجى اختيار بوتات أخرى من القائمة.`;
+        const warning = `⚠️ **Cannot start the broadcast — some selected bots are busy**\n\n${busyLines.join('\n')}\n\nPlease select other bots from the menu.`;
         return interaction.update(buildBroadcastSelectionView(session, warning));
     }
 
     const bots = entries;
     const broadcastId = nextBroadcastId(session.guildId);
 
-    // حجز ذري لكل البوتات المختارة قبل أي await
+    // Atomically reserve all selected bots before any await
     for (const bot of bots) {
         botLocks.set(String(bot.id), { broadcastId, guildId: session.guildId });
     }
@@ -1301,7 +1310,7 @@ async function handleBroadcastConfirm(interaction, sessionId) {
 
     try {
         await interaction.update({
-            embeds: [createInfoEmbed(session.onlineOnly ? '🟢 بدء برودكاست الأونلاين' : '📢 بدء البرودكاست', 'جاري التجهيز...')],
+            embeds: [createInfoEmbed(session.onlineOnly ? '🟢 Starting Online Broadcast' : '📢 Starting Broadcast', 'Preparing...')],
             components: []
         });
     } catch { /* ignore */ }
@@ -1317,7 +1326,7 @@ async function handleBroadcastConfirm(interaction, sessionId) {
 }
 
 // ================================================================
-// 18. قائمة حذف التوكنات
+// 18. Token removal menu
 // ================================================================
 async function handleClearTokensMenu(message) {
     const tokens = getSharedTokens();
@@ -1326,59 +1335,59 @@ async function handleClearTokensMenu(message) {
     const active = botPool.getActiveBots();
     const menu = new StringSelectMenuBuilder()
         .setCustomId('remove_tokens_menu')
-        .setPlaceholder('🤖 اختر البوتات للحذف')
+        .setPlaceholder('🤖 Select bots to remove')
         .setMinValues(1)
-        .addOptions([{ label: '🗑️ حذف الكل', description: 'حذف جميع التوكنات', value: 'remove_all', emoji: '⚠️' }]);
+        .addOptions([{ label: '🗑️ Remove All', description: 'Delete all tokens', value: 'remove_all', emoji: '⚠️' }]);
 
-    // [FIX-2] استخدام bot ID + [FIX-10] slice(0,24)
+    // [FIX-2] Use bot ID + [FIX-10] slice(0,24)
     for (const bot of active.slice(0, 24)) {
         if (menu.options.length >= 25) break;
-        menu.addOptions([{ label: `🤖 ${bot.tag}`, description: `حذف ${bot.tag}`, value: `remove_id_${bot.id}`, emoji: '❌' }]);
+        menu.addOptions([{ label: `🤖 ${bot.tag}`, description: `Remove ${bot.tag}`, value: `remove_id_${bot.id}`, emoji: '❌' }]);
     }
 
     message.reply({
         components: [new ActionRowBuilder().addComponents(menu)],
-        embeds: [createInfoEmbed('🗑️ حذف البوتات', '> اختر البوتات المراد حذفها')]
+        embeds: [createInfoEmbed('🗑️ Remove Bots', '> Select the bots to remove')]
     });
 }
 
 // ================================================================
-// 19. بطاقة المساعدة
+// 19. Help card
 // ================================================================
 function createHelpEmbed() {
     const p = config.bot.prefix;
     const desc = `
-**🤖 إدارة البوتات:**
-\`${p}set-tokens <tokens>\` — إضافة توكنات
-\`${p}list-tokens\` — عرض البوتات وحالتها
-\`${p}delete-token <ID>\` — حذف بوت
-\`${p}edit-token <ID> <جديد>\` — تعديل توكن
-\`${p}check-tokens\` — فحص صحة التوكنات
-\`${p}clear-tokens\` — حذف عبر قائمة
-\`${p}set-name <اسم>\` — تغيير أسماء البوتات
-\`${p}set-avatar [image URL]\` — تغيير صور البوتات (واحد أو الكل)
+**🤖 Bot Management:**
+\`${p}set-tokens <tokens>\` — Add helper bot tokens
+\`${p}list-tokens\` — List bots and their status
+\`${p}delete-token <ID>\` — Delete a bot
+\`${p}edit-token <ID> <new>\` — Replace a token
+\`${p}check-tokens\` — Validate tokens
+\`${p}clear-tokens\` — Remove bots via menu
+\`${p}set-name <name>\` — Change bot names
+\`${p}set-avatar [image URL]\` — Change bot avatars (one or all)
 
-**📢 أوامر البرودكاست:**
-\`${p}bc <رسالة>\` — برودكاست لجميع الأعضاء
-\`${p}obc <رسالة>\` — برودكاست للمتصلين فقط
+**📢 Broadcast Commands:**
+\`${p}bc <message>\` — Broadcast to all server members
+\`${p}obc <message>\` — Broadcast to online members only
 
-**ℹ️ عامة:**
-\`${p}ping\` — سرعة الاستجابة
-\`${p}stats\` — الإحصائيات
-\`${p}help\` — هذه القائمة
+**ℹ️ General:**
+\`${p}ping\` — Check latency
+\`${p}stats\` — Show statistics
+\`${p}help\` — Show this menu
     `.trim();
 
-    return createInfoEmbed('📚 قائمة الأوامر', desc)
+    return createInfoEmbed('📚 Command List', desc)
         .setThumbnail(mainClient.user?.displayAvatarURL() || null)
         .addFields(
-            { name: '👑 المالك',    value: config.owner.name, inline: true },
-            { name: '🤖 الإصدار',  value: 'v1.6.1', inline: true },          // [FIX-3]
-            { name: '📦 djs',       value: 'v14',  inline: true }
+            { name: '👑 Owner',    value: config.owner.name, inline: true },
+            { name: '🤖 Version',  value: 'v1.6.1', inline: true },          // [FIX-3]
+            { name: '📦 djs',      value: 'v14',  inline: true }
         );
 }
 
 // ================================================================
-// 20. أحداث البوت الرئيسي
+// 20. Main bot events
 // ================================================================
 mainClient.on('ready', async () => {
     console.log(chalk.green(`✓ Logged in as: ${chalk.bold(mainClient.user.tag)}`));
@@ -1394,14 +1403,14 @@ mainClient.on('messageCreate', async message => {
     if (message.author.bot) return;
     if (!message.content.startsWith(config.bot.prefix)) return;
 
-    // [FIX-7] استخدام ChannelType.DM — الأوامر داخل السيرفرات المسموحة فقط
+    // [FIX-7] Use ChannelType.DM — commands only inside allowed servers
     if (message.channel.type === ChannelType.DM) return;
     if (!isAllowedGuild(message.guildId)) return;
     handleServerCommand(message);
 });
 
 // ================================================================
-// 21. معالج التفاعلات الموحد
+// 21. Unified interaction handler
 // ================================================================
 mainClient.on('interactionCreate', async interaction => {
     if (!isAllowedGuild(interaction.guildId)) return;
@@ -1410,7 +1419,7 @@ mainClient.on('interactionCreate', async interaction => {
 });
 
 // ================================================================
-// 22. معالج القوائم
+// 22. Select menu handler
 // ================================================================
 async function handleSelectMenu(interaction) {
     const id = interaction.customId;
@@ -1426,20 +1435,20 @@ async function handleRemoveSelection(interaction) {
         if (busy.length) {
             const busyLines = describeBusyBots(busy, interaction.guildId);
             return interaction.update({
-                embeds: [createErrorEmbed(`**لا يمكن حذف جميع البوتات — بعضها مشغول حاليًا**\n\n${busyLines.join('\n')}`)],
+                embeds: [createErrorEmbed(`**Cannot remove all bots — some of them are currently busy**\n\n${busyLines.join('\n')}`)],
                 components: []
             });
         }
-        await interaction.update({ embeds: [createWarningEmbed('جاري حذف الكل...')], components: [] });
+        await interaction.update({ embeds: [createWarningEmbed('Removing all bots...')], components: [] });
         await botPool.destroyAll();
         saveSharedTokens([]);
-        await interaction.editReply({ embeds: [createSuccessEmbed('تم حذف جميع البوتات ✓')] });
+        await interaction.editReply({ embeds: [createSuccessEmbed('All bots removed ✓')] });
         return;
     }
 
-    // [FIX-2] استخراج ID ثم حذف
+    // [FIX-2] Extract IDs then remove
     const idsToRemove = interaction.values.map(v => v.replace('remove_id_', ''));
-    await interaction.update({ embeds: [createWarningEmbed(`جاري حذف ${idsToRemove.length} بوت...`)], components: [] });
+    await interaction.update({ embeds: [createWarningEmbed(`Removing ${idsToRemove.length} bot(s)...`)], components: [] });
 
     let tokens = getSharedTokens();
     let count = 0, skippedBusy = 0;
@@ -1449,7 +1458,7 @@ async function handleRemoveSelection(interaction) {
         const entry = token ? botPool.getBot(token) : null;
         if (entry && isBotBusy(entry.id)) {
             skippedBusy++;
-            await interaction.channel.send({ embeds: [createErrorEmbed(`تم تخطي **${entry.tag}** لأنه مشغول حاليًا في برودكاست`)] }).catch(() => {});
+            await interaction.channel.send({ embeds: [createErrorEmbed(`Skipped **${entry.tag}** because it is currently broadcasting`)] }).catch(() => {});
             continue;
         }
         if (token) {
@@ -1457,34 +1466,34 @@ async function handleRemoveSelection(interaction) {
             if (r.success) {
                 tokens = tokens.filter(t => t !== token);
                 count++;
-                await interaction.channel.send({ embeds: [createSuccessEmbed(`تم حذف **${r.tag}** ✓`)] });
+                await interaction.channel.send({ embeds: [createSuccessEmbed(`Removed **${r.tag}** ✓`)] });
             }
         }
     }
 
     saveSharedTokens(tokens);
-    let result = `تم حذف ${count} بوت ✓ — متبقٍ: ${tokens.length}`;
-    if (skippedBusy) result += ` | تم تخطي ${skippedBusy} مشغول`;
+    let result = `Removed ${count} bot(s) ✓ — remaining: ${tokens.length}`;
+    if (skippedBusy) result += ` | skipped ${skippedBusy} busy`;
     await interaction.editReply({ embeds: [createSuccessEmbed(result)] });
 }
 
 async function handleNameSelection(interaction) {
     const guildId = interaction.guildId;
     const newName = safeGet(`new_name_${guildId}`);
-    if (!newName) return interaction.update({ embeds: [createErrorEmbed('انتهت الجلسة، أعد الأمر')], components: [] });
+    if (!newName) return interaction.update({ embeds: [createErrorEmbed('This session has expired, run the command again')], components: [] });
 
-    await interaction.update({ embeds: [createWarningEmbed('جاري تغيير الأسماء...\n⚠️ مرتين فقط كل ساعة')], components: [] });
+    await interaction.update({ embeds: [createWarningEmbed('Changing names...\n⚠️ Only twice per hour')], components: [] });
 
     let bots;
     if (interaction.values[0] === 'name_all') {
         bots = botPool.getActiveBots().slice(0, 2);
     } else {
-        // [FIX-2] استخراج IDs
+        // [FIX-2] Extract IDs
         const ids = interaction.values.map(v => v.replace('name_id_', ''));
         bots = ids.map(id => {
             const token = botPool.getTokenById(id);
             return token ? botPool.getBot(token) : null;
-        }).filter(Boolean).slice(0, 2); // حد 2 كما كان
+        }).filter(Boolean).slice(0, 2); // Keep limit of 2 as before
     }
 
     let ok = 0, fail = 0;
@@ -1494,20 +1503,20 @@ async function handleNameSelection(interaction) {
             ok++;
         } catch (err) {
             fail++;
-            await interaction.channel.send({ embeds: [createErrorEmbed(`فشل تغيير اسم **${bot.tag}**: ${err.message}`)] });
+            await interaction.channel.send({ embeds: [createErrorEmbed(`Failed to rename **${bot.tag}**: ${err.message}`)] });
         }
     }
 
-    await interaction.editReply({ embeds: [createSuccessEmbed(`اكتمل ✓ — نجح: ${ok} | فشل: ${fail}`)] });
+    await interaction.editReply({ embeds: [createSuccessEmbed(`Completed ✓ — success: ${ok} | failed: ${fail}`)] });
 }
 
-// [PATCH] معالج اختيار الصورة — نفس نمط handleNameSelection
+// [PATCH] Avatar selection handler — same pattern as handleNameSelection
 async function handleAvatarSelection(interaction) {
     const guildId = interaction.guildId || config.guild.ids[0];
     const pending = safeGet(`new_avatar_${guildId}`);
-    if (!pending) return interaction.update({ embeds: [createErrorEmbed('انتهت الجلسة، أعد الأمر')], components: [] });
+    if (!pending) return interaction.update({ embeds: [createErrorEmbed('This session has expired, run the command again')], components: [] });
 
-    // كل البوتات مشتركة بين السيرفرات المسموحة
+    // All bots are shared between allowed servers
     const pool = botPool.getActiveBots();
 
     let bots;
@@ -1519,17 +1528,17 @@ async function handleAvatarSelection(interaction) {
     }
     if (!bots.length) {
         safeDelete(`new_avatar_${guildId}`);
-        return interaction.update({ embeds: [createErrorEmbed('لم يتم العثور على البوتات المختارة')], components: [] });
+        return interaction.update({ embeds: [createErrorEmbed('Selected bots not found')], components: [] });
     }
 
-    await interaction.update({ embeds: [createWarningEmbed('جاري تجهيز الصورة...\n⚠️ مرتين فقط كل ساعة لكل بوت')], components: [] });
+    await interaction.update({ embeds: [createWarningEmbed('Preparing the image...\n⚠️ Only twice per hour per bot')], components: [] });
 
     const fetchImageBuffer = async (url) => {
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const buf = Buffer.from(await res.arrayBuffer());
-        if (!buf.length) throw new Error('ملف فارغ');
-        if (buf.length > 10 * 1024 * 1024) throw new Error('الصورة أكبر من 10MB');
+        if (!buf.length) throw new Error('Empty file');
+        if (buf.length > 10 * 1024 * 1024) throw new Error('Image is larger than 10MB');
         return buf;
     };
 
@@ -1538,8 +1547,8 @@ async function handleAvatarSelection(interaction) {
         if (pending.url) {
             buffer = await fetchImageBuffer(pending.url);
         } else {
-            // لم تُرفق صورة مع الأمر: اطلبها من المنفّذ في نفس القناة
-            await interaction.editReply({ embeds: [createWarningEmbed('📷 أرسل الآن صورة (مرفق) أو رابط صورة مباشر خلال 60 ثانية — سيُستعمل للبوتات المختارة')], components: [] });
+            // No image attached to the command: ask the invoker in the same channel
+            await interaction.editReply({ embeds: [createWarningEmbed('📷 Send an image (attachment) or a direct image URL within 60 seconds — it will be used for the selected bots')], components: [] });
             const collected = await interaction.channel.awaitMessages({
                 filter: m => m.author.id === interaction.user.id && (m.attachments.size > 0 || /^https?:\/\/\S+$/i.test((m.content || '').trim())),
                 max: 1, time: 60000, errors: ['time']
@@ -1551,11 +1560,11 @@ async function handleAvatarSelection(interaction) {
         }
     } catch (err) {
         safeDelete(`new_avatar_${guildId}`);
-        const text = pending.url ? `تعذر تحميل الصورة: ${err.message}` : 'انتهت مهلة إرسال الصورة';
+        const text = pending.url ? `Failed to download the image: ${err.message}` : 'Timed out waiting for the image';
         return interaction.editReply({ embeds: [createErrorEmbed(text)], components: [] }).catch(() => {});
     }
 
-    await interaction.editReply({ embeds: [createWarningEmbed(`جارٍ تغيير الصور لـ ${bots.length} بوت...`)], components: [] }).catch(() => {});
+    await interaction.editReply({ embeds: [createWarningEmbed(`Changing avatars for ${bots.length} bot(s)...`)], components: [] }).catch(() => {});
 
     let ok = 0, fail = 0;
     for (const bot of bots) {
@@ -1564,37 +1573,37 @@ async function handleAvatarSelection(interaction) {
             ok++;
         } catch (err) {
             fail++;
-            await interaction.channel.send({ embeds: [createErrorEmbed(`فشل تغيير صورة **${bot.tag}**: ${err.message}`)] }).catch(() => {});
+            await interaction.channel.send({ embeds: [createErrorEmbed(`Failed to change avatar of **${bot.tag}**: ${err.message}`)] }).catch(() => {});
         }
     }
 
     safeDelete(`new_avatar_${guildId}`);
-    await interaction.editReply({ embeds: [createSuccessEmbed(`اكتمل ✓ — نجح: ${ok} | فشل: ${fail}`)] });
+    await interaction.editReply({ embeds: [createSuccessEmbed(`Completed ✓ — success: ${ok} | failed: ${fail}`)] });
 }
 
 // ================================================================
-// 23. معالج الأزرار
+// 23. Button handler
 // ================================================================
 async function handleButton(interaction) {
     const id = interaction.customId;
 
-    // [FIX-8] زر إيقاف البث — مرتبط بمعرّف البرودكاست
+    // [FIX-8] Stop broadcast button — tied to the broadcast ID
     if (id.startsWith('stop_broadcast:')) {
         const broadcastId = id.slice('stop_broadcast:'.length);
         const state = activeBroadcasts.get(broadcastId);
         if (state && state.isRunning && state.guildId === interaction.guildId) {
             state.isRunning = false;
             await interaction.update({
-                embeds: [createWarningEmbed('**⏹ جاري إيقاف البرودكاست...**\nسيتوقف بعد انتهاء الرسائل الحالية')],
+                embeds: [createWarningEmbed('**⏹ Stopping the broadcast...**\nIt will stop after the current messages finish')],
                 components: []
             });
         } else {
-            await interaction.reply({ embeds: [createErrorEmbed('لا يوجد برودكاست نشط حالياً')], ephemeral: true });
+            await interaction.reply({ embeds: [createErrorEmbed('There is no active broadcast right now')], ephemeral: true });
         }
         return;
     }
 
-    // إلغاء البث
+    // Cancel broadcast
     if (id.startsWith('bcast_cancel:')) {
         const sessionId = id.slice('bcast_cancel:'.length);
         const session = broadcastSessions.get(sessionId);
@@ -1603,14 +1612,14 @@ async function handleButton(interaction) {
         return;
     }
 
-    // تأكيد البث
+    // Confirm broadcast
     if (id.startsWith('bcast_confirm:')) {
         return handleBroadcastConfirm(interaction, id.slice('bcast_confirm:'.length));
     }
 }
 
 // ================================================================
-// 24. المهام الدورية
+// 24. Periodic tasks
 // ================================================================
 setInterval(() => {
     if (!mainClient.user) return;
@@ -1624,7 +1633,7 @@ setInterval(async () => {
 }, BCAST.healthCheckInterval);
 
 // ================================================================
-// 25. تسجيل الدخول
+// 25. Login
 // ================================================================
 migrateLegacyTokens();
 mainClient.login(BOT_TOKEN).catch(err => { // [FIX-1]
@@ -1634,7 +1643,7 @@ mainClient.login(BOT_TOKEN).catch(err => { // [FIX-1]
 });
 
 // ================================================================
-// 26. الإغلاق الآمن
+// 26. Graceful shutdown
 // ================================================================
 async function shutdown(sig) {
     console.log(chalk.yellow(`\n→ Signal ${sig} — shutting down...`));

@@ -19,10 +19,6 @@
 
 ---
 
-## Looking for Arabic Version?
-[Download it fron here](https://www.mediafire.com/file/6lqjltzaj9spn0y/BroadcastControle_V1.6_Encrypted.zip/file)
-
-
 ---
 
 ## 📋 Table of Contents
@@ -121,29 +117,29 @@
 
 | Command | Aliases | Permission | Description |
 |---------|---------|-----------|-------------|
-| `+set-tokens <token1> [token2...]` | `+إضافة-توكنات` | Owner/Admin | Add one or more helper bot tokens |
-| `+list-tokens` | `+التوكنات` | Owner/Admin | Display all bots and their status |
-| `+delete-token <ID/token>` | `+حذف-توكن` | Owner/Admin | Remove a bot by ID or token |
-| `+edit-token <old/ID> <new>` | `+تعديل-توكن` | Owner/Admin | Replace an existing token |
-| `+check-tokens` | `+فحص-التوكنات` | Owner/Admin | Validate all tokens and remove invalid ones |
-| `+clear-tokens` | `+حذف-التوكنات` | Owner/Admin | Delete bots via interactive menu |
-| `+set-name <name>` | `+تغيير-الاسم` | Owner/Admin | Change bot username(s) via menu |
-| `+set-avatar [image URL]` | `+تغيير-الصورة` | Owner/Admin | Change bot avatar(s) via menu (one bot or all); provide the image as a message attachment, a URL argument, or reply with it when prompted |
+| `+set-tokens <token1> [token2...]` | — | Owner/Admin | Add one or more helper bot tokens |
+| `+list-tokens` | — | Owner/Admin | Display all bots and their status |
+| `+delete-token <ID/token>` | — | Owner/Admin | Remove a bot by ID or token |
+| `+edit-token <old/ID> <new>` | — | Owner/Admin | Replace an existing token |
+| `+check-tokens` | — | Owner/Admin | Validate all tokens and remove invalid ones |
+| `+clear-tokens` | — | Owner/Admin | Delete bots via interactive menu |
+| `+set-name <name>` | — | Owner/Admin | Change bot username(s) via menu |
+| `+set-avatar [image URL]` | — | Owner/Admin | Change bot avatar(s) via menu (one bot or all); provide the image as a message attachment, a URL argument, or reply with it when prompted |
 
 ### 📢 Broadcast
 
 | Command | Aliases | Permission | Description |
 |---------|---------|-----------|-------------|
-| `+bc <message>` | `+بث` | Admin | Broadcast to all server members |
-| `+obc <message>` | `+بث-اونلاين` | Admin | Broadcast only to online members |
+| `+bc <message>` | — | Admin | Broadcast to all server members |
+| `+obc <message>` | — | Admin | Broadcast only to online members |
 
 ### ℹ️ General
 
 | Command | Aliases | Permission | Description |
 |---------|---------|-----------|-------------|
 | `+ping` | — | Admin | Check bot latency |
-| `+stats` | `+الإحصائيات` | Owner/Admin | View bot statistics |
-| `+help` | `+المساعدة` | Admin | Show the help menu |
+| `+stats` | — | Owner/Admin | View bot statistics |
+| `+help` | — | Admin | Show the help menu |
 
 > **💡 Tip:** The bot only responds to commands inside the server (no DM commands). Management commands are available to the owner and to members with the **Administrator** permission.
 
@@ -283,7 +279,7 @@ A: No. The main bot is the orchestrator only — it cannot be added as a helper 
 A: They are counted as "skipped" and do not count as failures or errors.
 
 **Q: How do I stop an ongoing broadcast?**  
-A: Click the red "⏹ إيقاف البرودكاست" button on the live dashboard panel.
+A: Click the red "⏹ Stop Broadcast" button on the live dashboard panel.
 
 ---
 
